@@ -25,6 +25,7 @@ svg{display:block}
 .link{background:none;border:0;padding:10px 4px;min-height:44px;color:var(--acc-d);font-weight:650;text-align:left}
 .stack{display:grid;gap:12px}.stack.l{gap:20px}.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
 .flex{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sp{justify-content:space-between}
+.pago{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}.pago.pronto{background:var(--warn-s);border-color:transparent}.pago.tarde{background:var(--bad-s);border-color:transparent}.cuenta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.cuenta div{background:var(--ink);color:#fff;border-radius:12px;padding:12px 4px}.cuenta b{display:block;font-size:30px;line-height:1.1;font-weight:750}.cuenta span{font-size:14px;color:#d5c8b9}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px}
 label.f{display:grid;gap:6px;font-weight:600;font-size:15px}
 label.f small{font-weight:400;color:var(--mut);font-size:14px}
@@ -156,7 +157,7 @@ const CLAUSULAS = [
   'El horario fijado se respetará y en caso de tiempo extra en filmación se cobrará un excedente de $1,500.00 cada 60 min.',
   'En lugares descubiertos, en caso de lluvia, así mismo como fallas eléctricas, el contratante se dará por cumplido, sin tomar consideración el tiempo de las horas contratadas.',
   'Ambas partes renunciarán a cualquier fuero y domicilio de tribunales, apegándose a los jurídicos en esta ciudad.',
-  'El contratante se compromete a cubrir el 100% del pago total una semana antes del evento.',
+  'El contratante se compromete a cubrir el 100% del pago total a más tardar 2 días antes del evento.',
   'El contratante se obliga a dar toda la información y datos requeridos, así como un protocolo del evento; de no ser así, se deslinda la responsabilidad en cuanto a falta de fotógrafos y de video por falta de conocimiento de lo que está aconteciendo.',
   'Si la seguridad del personal se ve comprometida, el contrato (tiempo) se dará por terminado, siendo el mismo personal quien decida la gravedad.',
   'Por situaciones extraordinarias, desastres naturales y otra emergencia, se deslindan responsabilidades.'
@@ -210,7 +211,7 @@ function sheetHTML(c, ab, sa){
       <div class="s-anti"><table><tr><td style="font-weight:600;background:#f5f1e6">Anticipo</td><td style="font-weight:600;background:#f5f1e6">Fecha</td></tr>
       ${(c.anticipos||[]).map(a=>`<tr><td>${money(a.monto)}${a.nota?(' · '+esc(a.nota)):''}</td><td>${fmtDate(a.fecha)}</td></tr>`).join('')}
       </table></div>`:''}
-      <div style="font-size:9.5px;color:#666;margin-top:14px;line-height:1.5">Las firmas que enseguida aparecen declaran conformidad con las normas y cláusulas que se indican en la parte posterior de este contrato, así como el recibimiento de la copia correspondiente al contratante. El contrato deberá ser liquidado en su totalidad una semana antes del evento.</div>
+      <div style="font-size:9.5px;color:#666;margin-top:14px;line-height:1.5">Las firmas que enseguida aparecen declaran conformidad con las normas y cláusulas que se indican en la parte posterior de este contrato, así como el recibimiento de la copia correspondiente al contratante. El contrato deberá ser liquidado en su totalidad a más tardar 2 días antes del evento.</div>
       <div class="s-sign">
         <div class="sg">${c.firmaContratante?`<img class="sigimg" src="${c.firmaContratante}" alt="">`:''}<div class="ln"></div><div class="who">${esc(c.nombreContratante)||'Contratante'}</div><div>Nombre completo y firma</div></div>
         <div class="sg"><img class="sigimg" src="${FIRMA_PRESTADOR}" alt=""><div class="ln"></div><div class="who">Foto Estudio Graciela</div><div>Prestador del servicio</div></div>
@@ -308,6 +309,10 @@ const nomInvi=c=>INVI.paq[c.invi.paquete].n;
 const inviHTML=sel=>`<div class="pick inv" role="group" aria-label="Paquetes de invitación digital">${Object.keys(INVI.paq).map(k=>{const p=INVI.paq[k];return `<button type="button" data-inv="${k}" aria-pressed="${sel===k}"><span><strong>${p.n}</strong><small>${p.x.join('<br>')}</small></span><span class="pv num"><s><span class="vh">Antes </span>${money(p.normal)}</s><b>${money(precioInvi(k))}</b></span></button>`}).join('')}</div>`;
 const saldo=c=>Math.max(0,total(c)-abonado(c));
 const limSel=c=>Math.max(1,Number(c.selLimit)||20);
+/* ---------- Fecha límite: el contrato se liquida 2 días antes del evento ---------- */
+const DIAS_PAGO=2;
+const limitePago=c=>{const d=parseD(c.fechaEvento);if(d)d.setDate(d.getDate()-DIAS_PAGO);return d};
+const fechaPago=d=>`${DIA[d.getDay()]} ${d.getDate()} de ${MES[d.getMonth()]}`;
 const uid=()=>Math.random().toString(36).slice(2,10);
 const clon=o=>JSON.parse(JSON.stringify(o));
 const LS={get(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -548,6 +553,15 @@ function entrada(v=''){
 }
 const listo=(t,x,wa,ok=true)=>{app().innerHTML=`<div class="w stack l" style="padding-top:44px;justify-items:center;text-align:center">${iris(1,120,`<span style="color:var(--ok)">${IC.checkBig.replace('class="ic"','width="46" height="46"')}</span>`)}<h1>${t}</h1><p class="mut" style="max-width:40ch">${ok?x:'Quedó guardado en tu teléfono porque no hay señal. Se envía solo cuando vuelvas a abrir esta página con internet.'}</p><div class="stack" style="width:100%"><button class="btn pri full" id="lv">Volver a mi evento</button><a class="btn full" href="${avisoWa(wa)}" target="_blank" rel="noopener">Avisar por WhatsApp</a></div></div>`;$('#lv').onclick=()=>ver('inicio');$('#atras').hidden=true;window.scrollTo(0,0);pintarRed()};
 
+const finPago=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime();
+const cuentaPago=fin=>{const m=Math.max(0,Math.ceil((fin-Date.now())/6e4));return [[Math.floor(m/1440),'día','días'],[Math.floor(m%1440/60),'hora','horas'],[m%60,'minuto','minutos']].map(([n,a,b])=>`<div><b>${n}</b><span>${n===1?a:b}</span></div>`).join('')};
+function avisoPago(c){
+  const l=limitePago(c),s=saldo(c);if(!l||s<=0)return '';
+  const fin=finPago(l),r=fin-Date.now();
+  if(r<=0)return `<section class="pago tarde stack"><h2>Tu contrato ya debía estar liquidado</h2><p class="sm">La fecha límite fue el <b>${fechaPago(l)}</b>. Te faltan <b class="num">${money(s)}</b>.</p><a class="btn full" href="${avisoWa('¡Hola! Quiero liquidar mi contrato.'+quien(c))}" target="_blank" rel="noopener">Escribir al estudio</a></section>`;
+  return `<section class="pago stack ${r<=7*864e5?'pronto':''}"><h2>Liquida tu contrato a más tardar el ${fechaPago(l)}</h2><p class="sm">Debe quedar pagado ${DIAS_PAGO} días antes de tu evento. Te faltan <b class="num">${money(s)}</b>.</p><div class="cuenta num" role="timer" aria-label="Tiempo que queda para liquidar" data-fin="${fin}">${cuentaPago(fin)}</div></section>`;
+}
+setInterval(()=>$$('.cuenta[data-fin]').forEach(e=>{if(+e.dataset.fin<=Date.now()){if(S.vista==='inicio'||S.vista==='pagos')ver(S.vista)}else e.innerHTML=cuentaPago(+e.dataset.fin)}),15000);
 function inicio(c){
   const n=faltan(c.fechaEvento),s=saldo(c),lim=limSel(c),hay=(c.fotoCount||0)>0||S.hayS,hayE=S.hayE;
   const P=[['datos',c.filled,'Tus datos y tu firma',c.filled?(c.firmaContratante?'Completos y firmados':'Completos. Falta tu firma (opcional)'):'Un minuto','Completar mis datos'],
@@ -559,6 +573,7 @@ function inicio(c){
   const sig=P.find(p=>!p[1]&&p[4]);
   app().innerHTML=`<div class="lead"><div class="w">${iris(apertura(n),124,n==null?'':n>0?`<b>${n}</b><span>${n===1?'día':'días'}</span>`:n===0?'<b>Hoy</b>':'',true)}<div><h1>${pila(c)?`Hola, ${esc(pila(c))}`:'Tu evento'}</h1><p class="mut" style="margin-top:6px">${esc(c.tipoEvento||'Tu evento')}${c.fechaEvento?'<br>'+cap(fLarga(c.fechaEvento)):''}</p></div></div></div>
   <div class="w stack l">${sig?`<section class="next stack"><div><p class="sm" style="color:var(--acc-d);font-weight:600">Lo que sigue</p><h2>${sig[2]}</h2><p class="sm">${sig[3]}</p></div><button class="btn pri full" data-v="${sig[0]}">${sig[4]}</button></section>`:''}
+  ${avisoPago(c)}
   <ul class="pasos">${P.map(p=>`<li><button data-v="${p[0]}"><span class="o ${p[1]?'y':''}">${p[1]?IC.check:''}</span><span><strong>${p[2]}</strong><span class="mut sm">${p[3]}</span></span>${IC.chevron}</button></li>`).join('')}</ul>
   ${!c.invi&&(n==null||n>0)?`<section class="panel stack"><div class="flex sp"><h2>¿Gustas agregar invitación digital?</h2><span class="tag acc">${INVI.desc}% de descuento</span></div><p class="sm">Se manda por WhatsApp, con tus fotos y tu música. Por tener contrato con nosotros te sale desde <b class="num">${money(precioInvi('basico'))}</b>.</p><button class="btn full" data-v="invitacion">Ver las 3 opciones</button></section>`:''}
   <section class="panel stack"><h2>${esc(c.paqueteNombre||'Tu paquete')}</h2><ul class="sm" style="margin:0;padding-left:20px">${(c.paqueteItems||[]).map(i=>`<li>${esc(i)}</li>`).join('')}</ul>${c.invi?`<p class="sm num"><b>Invitación digital ${nomInvi(c)}:</b> ${money(c.invi.precio)}</p>`:''}${c.otros?`<p class="sm"><b>Extras:</b> ${esc(c.otros)}</p>`:''}<button class="btn" data-v="imprimir">${IC.print}Ver mi contrato</button></section>
@@ -605,8 +620,8 @@ function datos(c){
   $('form',app()).onsubmit=async e=>{e.preventDefault();const v=i=>$('#'+i).value.trim();const s={nombreContratante:v('dN'),telefono:v('dT'),tipoEvento:v('dE'),fechaEvento:v('dF'),horaInicio:v('dI'),iglesiaTemplo:v('dG'),salonJardin:v('dS'),domicilio:v('dD'),filled:true};if(!s.nombreContratante||!s.telefono||!s.tipoEvento||!s.fechaEvento)return toast('Falta tu nombre, WhatsApp, evento o fecha');s.firmaContratante=firma||getSignatureData('fc')||c.firmaContratante||'';const b=$('.btn.pri',e.target);b.disabled=true;b.textContent='Guardando…';const ok=await guardar(c.code,{set:s});ver('inicio');toast(ok?'Datos guardados':'Guardado en tu teléfono. Se envía cuando haya señal.')};
 }
 function pagos(c){
-  const ab=abonado(c),s=saldo(c),l=parseD(c.fechaEvento);if(l)l.setDate(l.getDate()-7);
-  app().innerHTML=`<div class="w stack l"><h1>Tus pagos</h1><section class="panel stack"><div class="money num"><div><span>Total</span><b>${money(total(c))}</b></div><div><span>Pagaste</span><b>${money(ab)}</b></div><div><span>Debes</span><b>${money(s)}</b></div></div><div class="bar ${s?'':'done'}"><i style="width:${total(c)?Math.min(100,ab/total(c)*100):0}%"></i></div>${s&&l?`<p class="sm">Debe quedar liquidado el <b>${l.getDate()} de ${MES[l.getMonth()]}</b>, una semana antes de tu evento.</p>`:''}${c.invi?`<p class="sm mut num">Foto y video ${money(c.costoTotal)} + invitación digital ${money(c.invi.precio)}</p>`:''}</section><dl>${(c.anticipos||[]).map(a=>`<div><dt>${fCorta(a.fecha)}</dt><dd class="num">${money(a.monto)}${a.nota?' · '+esc(a.nota):''}</dd></div>`).join('')||'<p class="mut">Todavía no hay abonos.</p>'}</dl><a class="btn full" href="${avisoWa('¡Hola! Quiero preguntar por mis pagos.'+quien(c))}" target="_blank" rel="noopener">Preguntar por WhatsApp</a></div>`;
+  const ab=abonado(c),s=saldo(c);
+  app().innerHTML=`<div class="w stack l"><h1>Tus pagos</h1>${avisoPago(c)}<section class="panel stack"><div class="money num"><div><span>Total</span><b>${money(total(c))}</b></div><div><span>Pagaste</span><b>${money(ab)}</b></div><div><span>Debes</span><b>${money(s)}</b></div></div><div class="bar ${s?'':'done'}"><i style="width:${total(c)?Math.min(100,ab/total(c)*100):0}%"></i></div>${c.invi?`<p class="sm mut num">Foto y video ${money(c.costoTotal)} + invitación digital ${money(c.invi.precio)}</p>`:''}</section><dl>${(c.anticipos||[]).map(a=>`<div><dt>${fCorta(a.fecha)}</dt><dd class="num">${money(a.monto)}${a.nota?' · '+esc(a.nota):''}</dd></div>`).join('')||'<p class="mut">Todavía no hay abonos.</p>'}</dl><a class="btn full" href="${avisoWa('¡Hola! Quiero preguntar por mis pagos.'+quien(c))}" target="_blank" rel="noopener">Preguntar por WhatsApp</a></div>`;
 }
 function imprimir(c){const h=sheetHTML(c,abonado(c),saldo(c));app().innerHTML=`<div class="w stack l" style="max-width:760px"><h1>Tu contrato</h1><button class="btn pri full" id="imp">${IC.print}Imprimir o guardar PDF</button>${h}</div>`;$('#printArea').innerHTML=h;$('#imp').onclick=()=>window.print()}
 function gracias(c){app().innerHTML=`<div class="w stack l" style="padding-top:44px;justify-items:center;text-align:center">${iris(1,120,'')}<h1>Tu pedido ya fue entregado</h1><p class="mut" style="max-width:38ch">Gracias${pila(c)?', '+esc(pila(c)):''}, por elegir Foto Estudio Graciela. Fue un gusto estar en tu evento.</p></div>`}
