@@ -457,6 +457,8 @@ function protoNuevo(c){
   return {v:2,tipo:t,horas:{arreglo:'',ceremonia:a24(c.horarioIglesia)||a24(c.horaInicio),recepcion:a24(c.horarioRecepcion)},lugar:'',sinArreglo:false,sinMisa:false,momentos:listaMom(t).filter(m=>m.si).map(m=>({t:m.t,h:''})),sorpresa:c.sorpresas?'si':'',sorpresas:c.sorpresas||'',secreto:false,contacto:{n:'',t:''},personas:[],notas:c.protocolo||'',video:c.tipoVideo||'',canciones:c.canciones||'',elige:false,paso:0};
 }
 const protoDe=c=>c.proto&&c.proto.v===2?clon(c.proto):protoNuevo(c);
+/* Nadie contestó: solo trae lo que ya venía marcado */
+const protoVacio=(p,c)=>{const b=protoNuevo({tipoEvento:c.tipoEvento,horaInicio:c.horaInicio}),k=x=>JSON.stringify([x.horas,x.lugar||'',!!x.sinArreglo,!!x.sinMisa,x.momentos.map(m=>[m.t,m.h||'']),x.sorpresa||'',x.sorpresas||'',x.contacto,x.personas,x.notas||'',x.video||'',x.canciones||'',!!x.elige]);return k(p)===k(b)};
 function lineasDia(p){
   const x=[]; if(!p.sinArreglo&&(p.horas.arreglo||p.lugar))x.push([p.horas.arreglo,'Arreglo'+(p.lugar?' en '+p.lugar:'')]);
   if(!p.sinMisa&&p.horas.ceremonia)x.push([p.horas.ceremonia,'Ceremonia']); if(p.horas.recepcion)x.push([p.horas.recepcion,'Recepción']);
@@ -511,6 +513,7 @@ function cuestionario(raiz,c,{alSalir,alTerminar,wa}){
     else if(d.q==='luego'){guardarPaso();toast('Guardado. Puedes seguir cuando quieras.');return alSalir()}
     else if(d.q==='sig'){
       if(p.paso<4){p.paso++;guardarPaso();return pintar(true)}
+      if(protoVacio(p,c)&&!await preguntar({titulo:'No has contestado nada',texto:'Solo está lo que ya venía marcado. ¿Lo enviamos así?',ok:'Enviar así',no:'Seguir contestando'}))return;
       b.disabled=true;b.textContent='Enviando…';delete p._mus;p.paso=0;
       const ok=await guardar(c.code,{key:'proto',set:camposProto(p,true)});
       LS.del('fg:pd:'+c.code);raiz.onclick=raiz.oninput=null;return alTerminar(ok,p);
